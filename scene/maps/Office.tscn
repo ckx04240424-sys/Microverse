@@ -1,4 +1,4 @@
-[gd_scene load_steps=72 format=4 uid="uid://nhba2jdtsjsx"]
+[gd_scene load_steps=71 format=4 uid="uid://nhba2jdtsjsx"]
 
 [ext_resource type="Texture2D" uid="uid://bg7vxkearntad" path="res://asset/maps/interiors/3_Bathroom_32x32.png" id="1_xsptx"]
 [ext_resource type="Texture2D" uid="uid://u2qghko6a2k2" path="res://asset/maps/interiors/Room_Builder_32x32.png" id="2_0ao8h"]
@@ -23,7 +23,6 @@
 [ext_resource type="PackedScene" uid="uid://ci2i5dc7loyjt" path="res://scene/prefab/Chair.tscn" id="18_r1j2e"]
 [ext_resource type="PackedScene" uid="uid://c2yyfakwg86js" path="res://scene/ui/GlobalSettingsUI.tscn" id="26_ik20s"]
 [ext_resource type="PackedScene" uid="uid://duqkkiin6jsee" path="res://scene/characters/Jack.tscn" id="26_loaku"]
-[ext_resource type="PackedScene" uid="uid://bqhqxqhqhqhqh" path="res://scene/ui/GodUI.tscn" id="27_ik20s"]
 [ext_resource type="PackedScene" uid="uid://o15xfx2su45c" path="res://scene/characters/Alice.tscn" id="28_nrx5g"]
 [ext_resource type="PackedScene" uid="uid://c2slyrs5wkufs" path="res://scene/characters/Grace.tscn" id="29_1e7uo"]
 [ext_resource type="PackedScene" uid="uid://ck7w2wpn6fvo6" path="res://scene/characters/Joe.tscn" id="29_285b5"]
@@ -16934,43 +16933,41 @@ position = Vector2(896, 464)
 [node name="Characters" type="Node2D" parent="."]
 script = ExtResource("15_y022p")
 
-[node name="Joe" parent="Characters" groups=["characters"] instance=ExtResource("29_285b5")]
+[node name="嬴谷" parent="Characters" groups=["characters"] instance=ExtResource("29_285b5")]
 position = Vector2(848, 360)
 
-[node name="Jack" parent="Characters" groups=["characters"] instance=ExtResource("26_loaku")]
+[node name="嬴器" parent="Characters" groups=["characters"] instance=ExtResource("26_loaku")]
 position = Vector2(752, 360)
 
-[node name="Alice" parent="Characters" instance=ExtResource("28_nrx5g")]
+[node name="嬴富" parent="Characters" instance=ExtResource("28_nrx5g")]
 position = Vector2(976, 360)
 
-[node name="Grace" parent="Characters" instance=ExtResource("29_1e7uo")]
+[node name="嬴仲" parent="Characters" instance=ExtResource("29_1e7uo")]
 position = Vector2(256, 208)
 
-[node name="Monica" parent="Characters" instance=ExtResource("30_t3fek")]
+[node name="嬴草" parent="Characters" instance=ExtResource("30_t3fek")]
 position = Vector2(280, 136)
 
-[node name="Stephen" parent="Characters" instance=ExtResource("31_8035k")]
+[node name="嬴渊" parent="Characters" instance=ExtResource("31_8035k")]
 position = Vector2(952, 528)
 
-[node name="Tom" parent="Characters" instance=ExtResource("32_vckrt")]
+[node name="嬴战" parent="Characters" instance=ExtResource("32_vckrt")]
 position = Vector2(1032, 512)
 
-[node name="Lea" parent="Characters" instance=ExtResource("29_t3fek")]
+[node name="嬴武" parent="Characters" instance=ExtResource("29_t3fek")]
 position = Vector2(120, 512)
 
 [node name="SettingsLayer" parent="." instance=ExtResource("26_ik20s")]
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 
-[node name="GodUI" parent="CanvasLayer" instance=ExtResource("27_ik20s")]
-
 [node name="RoomArea" type="Node2D" parent="."]
 visible = false
 
 [node name="MeetingRoomArea" type="Area2D" parent="RoomArea" groups=["room_area"]]
 script = ExtResource("30_yhhlg")
-room_name = "会议室"
-room_desc = "会议室里面有一个大显示屏、两个写字板、一个大会议桌以及四个座位"
+room_name = "内议堂"
+room_desc = "内议堂是族长与兵、刑、商三堂家老共议族中大事之处，堂中陈列着议事长案与白秋原诸城布防图，壁上悬着族训「金石为开，剑心不折」"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea/MeetingRoomArea"]
 position = Vector2(526.5, 516)
@@ -16978,8 +16975,8 @@ shape = SubResource("RectangleShape2D_f7hqq")
 
 [node name="HrOfficeRoomArea" type="Area2D" parent="RoomArea" groups=["room_area"]]
 script = ExtResource("30_yhhlg")
-room_name = "HR办公室"
-room_desc = "HR办公室有两个HR的座位，一个面试者座位，HR办公桌前面是一大堆的面试者简历"
+room_name = "刑堂"
+room_desc = "刑堂是执法处刑之所，案上堆着审理卷宗，壁上悬着族规铁牌，刑堂家老嬴武的腰剑便悬于此堂"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea/HrOfficeRoomArea"]
 position = Vector2(176, 132.75)
@@ -16987,8 +16984,8 @@ shape = SubResource("RectangleShape2D_yhhlg")
 
 [node name="ToiletRoomArea" type="Area2D" parent="RoomArea" groups=["room_area"]]
 script = ExtResource("30_yhhlg")
-room_name = "卫生间"
-room_desc = "卫生间门口有一个洗漱台、里面有三个带马桶的隔间"
+room_name = "静室"
+room_desc = "静室是盥洗净手之处，门口有洗漱石台，内有三间隔间"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea/ToiletRoomArea"]
 position = Vector2(480, 54)
@@ -16996,8 +16993,8 @@ shape = SubResource("RectangleShape2D_8h615")
 
 [node name="BossOfficeRoomArea" type="Area2D" parent="RoomArea" groups=["room_area"]]
 script = ExtResource("30_yhhlg")
-room_name = "老板办公室"
-room_desc = "老板办公室里面有老板的办公桌、老板的办公桌对面是老板秘书的办公桌"
+room_name = "族长府邸"
+room_desc = "族长府邸是嬴渊处理族务、考校嫡系子弟之处，案头放着《玄金诀》手札与八堂呈报，墙上悬着一柄未出鞘的黑铁剑"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea/BossOfficeRoomArea"]
 position = Vector2(944, 516.5)
@@ -17005,8 +17002,8 @@ shape = SubResource("RectangleShape2D_loaku")
 
 [node name="OfficeRoomArea" type="Area2D" parent="RoomArea" groups=["room_area"]]
 script = ExtResource("30_yhhlg")
-room_name = "办公室"
-room_desc = "办公室的北半部分是财务团队办公区一共六个工位，南边是软件工程师办公区共八个工位"
+room_name = "工堂"
+room_desc = "工堂是炼蛊与锻造之处，北侧是蛊虫培育坊，南侧是炼蛊工坊，炉火昼夜不熄，蛊虫罐与矿石堆满工案"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea/OfficeRoomArea"]
 position = Vector2(896, 213.5)
@@ -17014,8 +17011,8 @@ shape = SubResource("RectangleShape2D_rryi1")
 
 [node name="GymRoomArea" type="Area2D" parent="RoomArea" groups=["room_area"]]
 script = ExtResource("30_yhhlg")
-room_name = "健身房"
-room_desc = "健身房里面有瑜伽垫、瑜伽球、拳击桩、力量训练的哑铃、动感单车"
+room_name = "演武场"
+room_desc = "演武场是族中青壮演练金道杀招之处，场中有木桩、石锁与铁胎弓，地面铺着黑铁砂石"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea/GymRoomArea"]
 position = Vector2(479.5, 324.5)
@@ -17023,8 +17020,8 @@ shape = SubResource("RectangleShape2D_qy4lc")
 
 [node name="TeaRoomArea" type="Area2D" parent="RoomArea" groups=["room_area"]]
 script = ExtResource("30_yhhlg")
-room_name = "茶水间"
-room_desc = "茶水间是一个长廊，西边连通HR办公室、东边连通员工办公室、正中间有一个饮料自动贩卖机、贩卖机西边有一个饮水机、东边有一个咖啡机"
+room_name = "膳堂"
+room_desc = "膳堂是族人用膳歇息之处，西边连通刑堂、东边连通工堂，正中有茶炉与汤锅，族人得空便在此歇脚"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea/TeaRoomArea"]
 position = Vector2(480, 166)
@@ -17032,8 +17029,8 @@ shape = SubResource("RectangleShape2D_10dvn")
 
 [node name="ReceptionRoomArea" type="Area2D" parent="RoomArea" groups=["room_area"]]
 script = ExtResource("30_yhhlg")
-room_name = "接待处"
-room_desc = "接待处有一个前台"
+room_name = "商堂"
+room_desc = "商堂是商堂家老嬴富核算账目、接待外来商贾之处，案上摆着金珠算蛊与账册"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea/ReceptionRoomArea"]
 position = Vector2(176, 516)
@@ -17041,8 +17038,8 @@ shape = SubResource("RectangleShape2D_jkaac")
 
 [node name="WaitingHallRoomArea" type="Area2D" parent="RoomArea" groups=["room_area"]]
 script = ExtResource("30_yhhlg")
-room_name = "等候大厅"
-room_desc = "等候大厅有三个座位和一个自动贩卖机"
+room_name = "前厅"
+room_desc = "前厅是迎宾候客之处，厅内有几处座席与一张案几，通往宗祠与各堂"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RoomArea/WaitingHallRoomArea"]
 position = Vector2(176, 341.75)

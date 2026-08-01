@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://hope_garden_scene_0001"]
+
+[ext_resource type="Script" path="res://script/qualification/HopeGarden.gd" id="1_hg"]
+
+[node name="HopeGarden" type="Node2D"]
+script = ExtResource("1_hg")

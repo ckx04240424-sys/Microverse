@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://script/test/GuSmoke.gd" id="1_script"]
+
+[node name="GuSmoke" type="Node"]
+script = ExtResource("1_script")

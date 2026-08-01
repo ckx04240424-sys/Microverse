@@ -19,7 +19,11 @@ var current_settings = {
 	# 显示设置
 	"window_mode": "windowed", # windowed | fullscreen | exclusive_fullscreen
 	"screen_width": 1280,
-	"screen_height": 720
+	"screen_height": 720,
+	# 微信登录（微信开放平台「网站应用」扫码；AppID 申请中，未配置时走本地过渡绑定）
+	"wechat_appid": "",
+	"wechat_secret": "",
+	"wechat_callback": ""
 }
 
 # 角色独立AI设置

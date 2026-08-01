@@ -25,26 +25,26 @@ class SocialRule:
 		is_custom = custom
 
 # 当前状态
-static var current_map_name: String = "Office"
+static var current_map_name: String = "天宝城"
 static var custom_rules: Array[String] = []
 
 # 预设的故事背景配置
 static var BACKGROUND_CONFIGS = {
-	"Office": {
-		"company_name": "CountSheep游戏公司",
-		"company_description": "一家专注于休闲小游戏开发的创新公司，主要产品是《CountSheep》小游戏。游戏宣传语：Can't Sleep? Count Sheep。游戏玩法：通过让用户数手机屏幕上跳过的小羊，然后有九宫格数字按钮来计数得分。该游戏目前十分流行，吸引了许多跟时髦的小青年充值购买小羊皮肤和按键皮肤。",
-		"environment_description": "这是一家现代化的公司，有多个工作区、会议室和休息区。办公室装修简洁明亮，有大窗户可以看到外面的景色。工作环境轻松愉快，鼓励创新和团队合作。",
-		"time_period": "现代（2024年）",
-		"cultural_context": "现代都市办公文化，注重工作与生活平衡，团队协作和创新思维。",
-		"economic_situation": "公司处于快速发展期，游戏收入稳定增长，员工待遇良好。",
+	"天宝城": {
+		"company_name": "嬴家·天宝城",
+		"company_description": "北原·白秋原·天宝城是金道家族嬴家的驻地和根基。嬴家立族三百一十七年，历七代，主修金道（族中七成蛊师修金道），兼修剑道（仅嫡系及旁系天赋出众者，不足一成），族训「金石为开，剑心不折」。家族以金道起家，三代前偶得半部剑道残典《秋风落叶剑》，遂兼修剑道，但始终以金道为根基。族人行事刚硬果决，如金石不可摧，在白秋原素有“铁壁嬴家”之称。当前族长嬴渊为四转中阶金道蛊师，族中另有八位三转家老分掌兵、刑、商、学、工、农、医、客八堂事务。",
+		"environment_description": "天宝城坐落于白秋原西北角，三面环水（青石河、黑水河、白苇河交汇），一面靠山（黑铁山），易守难攻。城池方圆十二里，城墙以黑铁矿石熔铸，厚三丈，高五丈，经百年金道蛊虫加固，寻常四转以下蛊师难以破城。城内人口约八万余，其中蛊师不足两千，其余皆为凡人。三条金道矿脉（黑铁矿、赤金矿、银星矿）延伸至城下地底，为家族根本财源。城内设有蛊虫培育坊十二座、炼蛊工坊七座、交易市集一处（逢五开市），家族宗祠位于城中心，旁立「百岁碑」——凡族人年满百岁寿尽者，皆刻名其上。",
+		"time_period": "蛊界北原·天宝历335年",
+		"cultural_context": "蛊师家族文化：以修为论尊卑，四转以上为一方高手，唯破六转成蛊仙方可延寿。族中七成蛊师修金道，金道以刚猛锐利、坚不可摧著称；嫡系及天赋出众者兼修剑道杀招。族训「金石为开，剑心不折」，族人行事刚硬果决。家族设八位家老分管庶务，其中兵堂、刑堂、商堂为「内议堂」核心，辅助族长决策族中大事。四转断层（仅族长一人）、五转供奉寿元将尽是家族当前最大隐忧。",
+		"economic_situation": "天宝城坐拥三条金道矿脉：黑铁矿年产约三万斤，供工堂炼制防御蛊虫；赤金矿年产约一万二千斤，质优价高，七成外售；银星矿年产约八千斤，为稀有伴生矿，用于打造高阶蛊虫外壳。另有城税商税折合约一万五千斤赤金等价，以及近年以联姻结盟换得的两座矿场十年开采权。经济根基雄厚，但周边赵家（火道）、周家（土道）近年扩张迅猛，对天宝城矿脉已有觊觎之心。",
 		"social_rules": [
-			"工作时间内应保持专业态度",
-			"鼓励团队合作和知识分享",
-			"尊重同事的个人空间和工作习惯",
-			"会议室使用需要提前预约",
-			"保持工作区域整洁",
-			"午休时间可以适当放松",
-			"重要决策需要团队讨论"
+			"族训「金石为开，剑心不折」，行事当如金石刚硬，剑心不可屈折",
+			"尊长护幼，嫡庶有别，违者由刑堂依族规裁断",
+			"族中事务听从族长与内议堂（兵、刑、商三堂家老）调度",
+			"对外寸土不让，外敌当前一致对外，不得内斗",
+			"蛊师须潜心修行，凡人不得私入矿脉与蛊虫坊",
+			"凡族中年满百岁寿尽者，当敬重先辈，刻名百岁碑",
+			"重大决策由族长召集内议堂共议，余五堂家老列席听议"
 		]
 	},
 	"School": {
@@ -90,14 +90,14 @@ static var current_background: StoryBackground
 static var CUSTOM_RULES_FILE = "user://custom_social_rules.json"
 
 # 初始化背景故事管理器
-static func initialize(map_name: String = "Office"):
+static func initialize(map_name: String = "天宝城"):
 	set_background(map_name)
 
 # 设置当前地图的故事背景
 static func set_background(map_name: String):
 	if not BACKGROUND_CONFIGS.has(map_name):
-		print("[BackgroundStoryManager] 警告：未找到地图 '%s' 的背景配置，使用默认Office配置" % map_name)
-		map_name = "Office"
+		print("[BackgroundStoryManager] 警告：未找到地图 '%s' 的背景配置，使用默认天宝城配置" % map_name)
+		map_name = "天宝城"
 	
 	var config = BACKGROUND_CONFIGS[map_name]
 	var social_rules_array: Array[String] = []
@@ -230,7 +230,7 @@ static func get_available_maps() -> Array[String]:
 static func get_current_map_name() -> String:
 	return current_map_name
 
-# 获取当前公司名称
+# 获取当前机构名称
 static func get_current_company_name() -> String:
 	if current_background:
 		return current_background.company_name

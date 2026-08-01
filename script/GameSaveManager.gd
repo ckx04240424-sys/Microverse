@@ -78,29 +78,30 @@ func load_game(save_name: String) -> bool:
 	
 	return false
 
-# 收集游戏数据
+# 收集游戏数据（多地图：固定角色 + 每地图随机 NPC 均由 EntityData 统一持久化）
 func collect_game_data() -> Dictionary:
+	# 先把当前场景中的角色状态写回实体
+	EntityData.collect_from_scene(get_tree().current_scene)
+	var entity = EntityData.to_save_data()
+
 	var game_data = {
-		"version": "1.0",
+		"version": "2.0",
 		"timestamp": Time.get_unix_time_from_system(),
 		"scene_name": get_tree().current_scene.name,
-		"characters": [],
+		"current_map": entity["current_map"],
+		"player_character_name": entity["player_character_name"],
+		"player_character": entity["player_character"],
+		"fixed_characters": entity["fixed_characters"],
+		"random_npcs": entity["random_npcs"],
 		"rooms": {},
 		"global_state": {}
 	}
-	
-	# 收集角色数据
-	var characters = get_tree().get_nodes_in_group("character")
-	for character in characters:
-		var character_data = collect_character_data(character)
-		if character_data:
-			game_data["characters"].append(character_data)
-	
-	# 收集房间数据
-	var room_manager = get_node_or_null("/root/Office/RoomManager")
+
+	# 收集房间数据（多地图：动态查找当前场景的 RoomManager）
+	var room_manager = get_tree().get_first_node_in_group("room_manager")
 	if room_manager and room_manager.has_method("get_rooms_data"):
 		game_data["rooms"] = room_manager.get_rooms_data()
-	elif room_manager and room_manager.has_property("rooms"):
+	elif room_manager and "rooms" in room_manager:
 		# 如果没有专门的方法，直接获取rooms属性
 		for room_name in room_manager.rooms:
 			var room = room_manager.rooms[room_name]
@@ -110,11 +111,14 @@ func collect_game_data() -> Dictionary:
 				"size": {"x": room.size.x, "y": room.size.y},
 				"description": room.description
 			}
-	
+
 	# 收集全局状态
 	game_data["global_state"] = collect_global_state()
-	
-	print("[GameSaveManager] 已收集 ", game_data["characters"].size(), " 个角色的数据")
+
+	var npc_count = 0
+	for map_id in entity["random_npcs"]:
+		npc_count += entity["random_npcs"][map_id].size()
+	print("[GameSaveManager] 已收集 ", game_data["fixed_characters"].size(), " 个固定角色 / ", npc_count, " 个随机 NPC")
 	return game_data
 
 # 收集单个角色数据
@@ -183,25 +187,27 @@ func collect_global_state() -> Dictionary:
 	
 	return global_state
 
-# 应用游戏数据
+# 应用游戏数据（多地图：恢复实体 → 同步/切换场景）
 func apply_game_data(data: Dictionary):
-	if not data.has("characters"):
-		print("[GameSaveManager警告] 存档中没有角色数据")
-		return
-	
-	# 应用角色数据
-	var characters = get_tree().get_nodes_in_group("character")
-	for character_data in data["characters"]:
-		var character = find_character_by_name(character_data["name"])
-		if character:
-			apply_character_data(character, character_data)
-		else:
-			print("[GameSaveManager警告] 未找到角色: ", character_data["name"])
-	
+	# 恢复实体前记住当前地图；若存档地图与当前显示地图不同，需重建场景（重新铺图）
+	var prev_map: String = MapRegistry.current_map_id
+	# 恢复实体数据（固定角色 / 随机 NPC / 当前地图 / 玩家控制）
+	EntityData.load_save_data(data)
+
+	var target_map_id: String = EntityData.current_map_id
+	if target_map_id == "" or target_map_id != prev_map:
+		# 场景不一致：切换回存档所在地图
+		print("[GameSaveManager] 切换场景至存档地图: ", target_map_id)
+		MapRegistry.pending_spawn = Vector2.INF
+		get_tree().change_scene_to_file("res://scene/maps/TianbaoCity.tscn")
+	else:
+		# 同地图：把实体数据同步回场景（生成缺失角色 / 恢复状态）
+		EntityData.sync_to_scene(get_tree().current_scene)
+
 	# 应用全局状态
 	if data.has("global_state"):
 		apply_global_state(data["global_state"])
-	
+
 	print("[GameSaveManager] 游戏数据应用完成")
 
 # 应用单个角色数据
@@ -325,11 +331,16 @@ func get_save_info(save_name: String) -> Dictionary:
 		
 		var data = JSON.parse_string(content)
 		if data:
+			var npc_count = 0
+			if data.has("random_npcs") and data["random_npcs"] is Dictionary:
+				for map_id in data["random_npcs"]:
+					npc_count += data["random_npcs"][map_id].size()
+			var char_count = data.get("fixed_characters", {}).size() + npc_count
 			return {
 				"name": save_name,
 				"timestamp": data.get("timestamp", 0),
-				"scene_name": data.get("scene_name", "未知"),
-				"character_count": data.get("characters", []).size(),
+				"scene_name": data.get("current_map", data.get("scene_name", "未知")),
+				"character_count": char_count,
 				"version": data.get("version", "未知")
 			}
 	return {}

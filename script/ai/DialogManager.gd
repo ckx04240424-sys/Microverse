@@ -28,25 +28,23 @@ func _ready():
 	current_settings = SettingsManager.get_settings()
 	print("[DialogManager] 已连接设置管理器和对话服务")
 
-# 获取公司员工信息字符串
+# 获取家族成员信息字符串
 func get_company_employees_info() -> String:
-	var employees_info = "\n\n公司员工名单及职位信息："
+	var employees_info = "\n\n家族成员名单及职位信息："
 	
 	# 遍历CharacterPersonality中的所有角色配置
 	for character_name in CharacterPersonality.PERSONALITY_CONFIG:
 		var personality = CharacterPersonality.PERSONALITY_CONFIG[character_name]
 		employees_info += "\n- " + character_name + "：" + personality["position"]
 	
-	employees_info += "\n注意：在生成任何内容时，只能提及以上列出的员工，不要创造新的角色名字。"
+	employees_info += "\n注意：在生成任何内容时，只能提及以上列出的族人，不要创造新的角色名字。"
 	return employees_info
 
-# 获取公司基本信息字符串
+# 获取家族基本信息字符串
 func get_company_basic_info() -> String:
-	var company_info = "\n\n公司基本信息："
-	company_info += "\n你们公司的主要产品是《CountSheep》小游戏。"
-	company_info += "\n游戏宣传语：Can't Sleep? Count Sheep"
-	company_info += "\n游戏玩法：通过让用户数手机屏幕上跳过的小羊，然后有九宫格数字按钮来计数得分。"
-	company_info += "\n该游戏目前十分流行，吸引了许多跟时髦的小青年充值购买小羊皮肤和按键皮肤。"
+	var company_info = "\n\n家族基本信息："
+	company_info += "\n机构名称：" + BackgroundStoryManager.get_current_company_name()
+	company_info += "\n" + BackgroundStoryManager.get_current_background_description()
 	return company_info
 
 # 获取角色详细状态信息
@@ -62,7 +60,7 @@ func get_character_status_info(character: CharacterBody2D) -> String:
 	var relations = character.get_meta("relations", {})
 	
 	var status_info = "\n\n【当前个人状态】"
-	status_info += "\n💰 金钱：%d元" % money
+	status_info += "\n💰 元石积蓄：%d" % money
 	status_info += "\n😊 心情：%s" % mood
 	status_info += "\n❤️ 健康：%s" % health
 	
@@ -94,8 +92,8 @@ func _input(event):
 		# 结束当前角色参与的对话，而不是所有对话
 		_end_current_character_conversation()
 	elif event.is_action_pressed("ui_cancel"):  # ESC键
-		# 显示设置界面
-		var settings_ui = get_node_or_null("/root/Office/SettingsUI")
+		# 显示设置界面（多地图：动态查找）
+		var settings_ui = get_tree().get_first_node_in_group("settings_ui")
 		if settings_ui:
 			settings_ui.toggle_settings_ui()
 
@@ -108,17 +106,25 @@ func _try_start_conversation():
 	
 	# 获取当前选中角色附近的其他角色
 	var nearby_character = character_manager.get_nearby_character(character_manager.current_character)
-	if nearby_character:
-		# 使用新的对话服务开始对话
-		var success = dialog_service.try_start_conversation(character_manager.current_character, nearby_character)
-		if success:
-			print("[DialogManager] 成功开始对话")
-			# 为发起对话的角色添加记忆
-			_add_memory_to_current_character(character_manager.current_character, "你主动与%s开始了对话。" % nearby_character.name)
-			# 为被对话的角色也添加记忆
-			_add_memory_to_current_character(nearby_character, "%s主动与你开始了对话。" % character_manager.current_character.name)
-		else:
-			print("[DialogManager] 无法开始对话")
+	if not nearby_character:
+		return
+
+	# 联机客户端：把对话请求转发给房主，由房主跑对话 AI 并广播
+	if NetworkManager.is_network_game and NetworkManager.is_client():
+		NetworkManager.request_dialog(nearby_character.name)
+		print("[DialogManager] 联机客户端请求与 %s 对话" % nearby_character.name)
+		return
+	
+	# 使用新的对话服务开始对话
+	var success = dialog_service.try_start_conversation(character_manager.current_character, nearby_character)
+	if success:
+		print("[DialogManager] 成功开始对话")
+		# 为发起对话的角色添加记忆
+		_add_memory_to_current_character(character_manager.current_character, "你主动与%s开始了对话。" % nearby_character.name)
+		# 为被对话的角色也添加记忆
+		_add_memory_to_current_character(nearby_character, "%s主动与你开始了对话。" % character_manager.current_character.name)
+	else:
+		print("[DialogManager] 无法开始对话")
 
 # 结束当前角色参与的对话
 func _end_current_character_conversation():
@@ -203,6 +209,9 @@ func _on_conversation_ended(conversation_id: String):
 
 func _on_dialog_generated(conversation_id: String, speaker_name: String, dialog_text: String):
 	print("[DialogManager] 对话生成：%s 说：%s" % [speaker_name, dialog_text])
+	# 房主：把生成的对话广播给所有客户端，全员可见
+	if NetworkManager.is_network_game and NetworkManager.is_host():
+		NetworkManager.broadcast_dialog(speaker_name, dialog_text)
 
 # 添加一些便利方法来访问对话服务功能
 func get_active_conversation_count() -> int:

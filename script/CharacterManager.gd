@@ -4,17 +4,11 @@ var current_character: CharacterBody2D = null
 var dialog_manager: Node
 const DIALOG_DISTANCE = 100.0  # 触发对话的距离阈值
 
-# GodUI引用
-var god_ui: Control = null
-
 func _ready():
 	dialog_manager = get_node("/root/DialogManager")  # 获取对话管理器引用
 	# 获取所有可控制的角色
 	for character in get_tree().get_nodes_in_group("controllable_characters"):
 		character.set_selected(false)
-	
-	# 延迟获取GodUI引用，确保场景完全加载
-	call_deferred("_init_godui_reference")
 
 func _unhandled_input(event):
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -28,7 +22,11 @@ func _unhandled_input(event):
 		var clicked_chair = get_clicked_chair(click_position)
 		
 		if clicked_character:
-			select_character(clicked_character)
+			# 个人视角：只能操控自己的家族子弟，其他人是独立人物
+			if _is_player_character(clicked_character):
+				select_character(clicked_character)
+			else:
+				print("[CharacterManager] %s 是独立人物，不可操控" % clicked_character.name)
 		elif clicked_chair and current_character:
 			# 点击了椅子，让当前角色移动到椅子并自动坐下
 			if current_character.has_method("move_to_chair"):
@@ -76,6 +74,11 @@ func get_nearby_character(character: CharacterBody2D) -> CharacterBody2D:
 	return null
 
 func select_character(character: CharacterBody2D):
+	# 个人视角：只允许操控玩家自己的家族子弟，其他角色不可切换控制
+	if character != null and not _is_player_character(character):
+		print("[CharacterManager] 拒绝操控独立人物：", character.name)
+		return
+
 	# 如果点击的是当前选中的角色，则取消选择并回到全局视图
 	if character == current_character:
 		current_character.set_selected(false)
@@ -85,9 +88,6 @@ func select_character(character: CharacterBody2D):
 		var camera = get_viewport().get_camera_2d()
 		if camera and camera.has_method("follow_character"):
 			camera.follow_character(null)
-		
-		# 同步更新GodUI左侧边栏（取消选择）
-		_sync_godui_selection(null)
 		return
 	
 	# 选择新角色
@@ -101,61 +101,16 @@ func select_character(character: CharacterBody2D):
 	var camera = get_viewport().get_camera_2d()
 	if camera and camera.has_method("follow_character"):
 		camera.follow_character(character)
-	
-	# 同步更新GodUI左侧边栏
-	_sync_godui_selection(character)
 
-# 初始化GodUI引用
-func _init_godui_reference():
-	# 尝试从场景树中找到GodUI节点
-	god_ui = get_tree().get_first_node_in_group("godui")
-	if not god_ui:
-		# 如果没有找到组，尝试通过路径查找
-		var canvas_layer = get_tree().get_first_node_in_group("canvas_layer")
-		if canvas_layer:
-			god_ui = canvas_layer.get_node_or_null("GodUI")
-		else:
-			# 最后尝试直接从根节点查找
-			var office_scene = get_tree().current_scene
-			if office_scene:
-				var canvas_layers = office_scene.find_children("*", "CanvasLayer")
-				for layer in canvas_layers:
-					var ui = layer.get_node_or_null("GodUI")
-					if ui:
-						god_ui = ui
-						break
-	
-	if god_ui:
-		print("[CharacterManager] 成功找到GodUI节点")
-	else:
-		print("[CharacterManager] 警告：未找到GodUI节点")
-
-# 同步GodUI的角色选择
-func _sync_godui_selection(character: CharacterBody2D):
-	if not god_ui:
-		return
-	
-	# 获取所有可控制的角色列表
-	var all_characters = get_tree().get_nodes_in_group("controllable_characters")
-	
+# 判断角色是否为玩家自己的家族子弟（个人视角：仅此人可被操控）
+func _is_player_character(character: Node) -> bool:
 	if character == null:
-		# 取消选择，清空GodUI的选择
-		if god_ui.has_method("clear_character_selection"):
-			god_ui.clear_character_selection()
-		else:
-			# 如果没有专门的清空方法，设置selected_character为null并更新详情
-			god_ui.selected_character = null
-			if god_ui.has_method("_update_character_detail"):
-				god_ui._update_character_detail()
-	else:
-		# 选择角色，同步到GodUI
-		var character_index = all_characters.find(character)
-		if character_index >= 0:
-			# 更新GodUI的选中角色
-			god_ui.selected_character = character
-			# 更新角色列表的选择状态
-			if god_ui.character_list and god_ui.character_list.has_method("select"):
-				god_ui.character_list.select(character_index)
-			# 更新角色详情显示
-			if god_ui.has_method("_update_character_detail"):
-				god_ui._update_character_detail()
+		return false
+	var pc_name: String = ""
+	if not EntityData.player_character.is_empty():
+		pc_name = String(EntityData.player_character.get("name", ""))
+	if pc_name == "":
+		pc_name = MapRegistry.player_character_name
+	if pc_name == "":
+		return false
+	return character.name == pc_name

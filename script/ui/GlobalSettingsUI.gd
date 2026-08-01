@@ -176,7 +176,7 @@ func _on_map_pressed():
 # 主菜单按钮回调
 func _on_main_menu_pressed():
 	hide_settings()
-	get_tree().change_scene_to_file("res://scene/MainMenu.tscn")
+	get_tree().change_scene_to_file("res://scene/ui/MainMenu.tscn")
 
 # 退出按钮回调
 func _on_quit_pressed():

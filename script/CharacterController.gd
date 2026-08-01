@@ -5,6 +5,7 @@ var target_position = Vector2.ZERO
 var is_selected = false
 var is_sitting = false
 var facing_direction = "down"  # 新增：记录角色朝向
+var is_remote = false  # 联机远端副本：不本地移动、不响应输入，由 RemoteSync 驱动
 var navigation_path: Array = []
 var path_index = 0
 var near_chair = null  # 新增：当前靠近的椅子
@@ -26,6 +27,11 @@ var max_recalculate_attempts = 3  # 最大重试次数
 var last_avoidance_direction = Vector2.ZERO  # 记录上次避障方向
 var direction_stability_timer = 0.0  # 方向稳定计时器
 
+# 战斗（实时战斗：J 键攻击 + 头顶血条）
+var attack_cd := 0.0
+const ATTACK_CD := 0.55
+var hp_bar: ProgressBar = null
+
 func _ready():
 	add_to_group("controllable_characters")
 	
@@ -38,9 +44,14 @@ func _ready():
 	# 创建AI代理
 	ai_agent = AIAgent.new()
 	add_child(ai_agent)
+	if is_remote:
+		ai_agent.set_remote(true)
 	
 	# 创建AI模型显示标签
 	create_ai_model_label()
+	
+	# 战斗血条
+	_create_hp_bar()
 	
 	# 设置初始动画
 	$AnimatedSprite2D.play("idle_" + facing_direction)
@@ -237,6 +248,13 @@ func _recalculate_path():
 		print("[CharacterController] %s 重新计算路径完成，路径点数量: %d" % [name, navigation_path.size()])
 
 func _physics_process(delta):
+	# 联机远端副本：不本地移动，由 RemoteSync 驱动
+	if is_remote:
+		return
+	# 挂机池静养：不移动、不攻击，原地回血恢复资质
+	if CombatDirector.is_pooling():
+		velocity = Vector2.ZERO
+		return
 	# AI控制的角色或被选中的角色都可以移动
 	if not is_selected and ai_agent.is_player_controlled:
 		return
@@ -315,6 +333,51 @@ func _physics_process(delta):
 	
 	if not is_sitting:
 		move_and_slide()
+
+	# J 键攻击（仅玩家选中且未坐下时）
+	if is_selected and not is_sitting:
+		attack_cd = maxf(0.0, attack_cd - delta)
+		if Input.is_action_just_pressed("attack") and attack_cd <= 0.0:
+			attack_cd = ATTACK_CD
+			CombatDirector.player_attack(self)
+
+# 每帧刷新头顶血条（死亡隐藏）
+func _process(_delta):
+	_update_hp_bar()
+
+# 创建头顶血条（程序构建，无美术依赖）
+func _create_hp_bar() -> void:
+	if hp_bar != null:
+		return
+	hp_bar = ProgressBar.new()
+	hp_bar.name = "HPBar"
+	hp_bar.custom_minimum_size = Vector2(38, 5)
+	hp_bar.show_percentage = false
+	hp_bar.position = Vector2(-19, -58)
+	hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hp_bar.max_value = 100
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.1, 0.05, 0.05, 0.85)
+	bg.set_corner_radius_all(2)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.85, 0.25, 0.2, 0.95)
+	fill.set_corner_radius_all(2)
+	hp_bar.add_theme_stylebox_override("background", bg)
+	hp_bar.add_theme_stylebox_override("fill", fill)
+	add_child(hp_bar)
+
+# 血条数值刷新（血量不满时显示）
+func _update_hp_bar() -> void:
+	if hp_bar == null:
+		return
+	if CombatDirector.is_dead(name):
+		hp_bar.visible = false
+		return
+	var mh: int = CombatDirector.max_hp_of(name)
+	var hp: int = CombatDirector.current_hp(name)
+	hp_bar.max_value = maxf(1.0, float(mh))
+	hp_bar.value = float(hp)
+	hp_bar.visible = hp < mh
 
 func _unhandled_input(event):
 	if not is_selected:

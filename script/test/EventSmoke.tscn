@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://eventsmoke_scene_0001"]
+
+[ext_resource type="Script" path="res://script/test/EventSmoke.gd" id="1_es"]
+
+[node name="EventSmoke" type="Node"]
+script = ExtResource("1_es")

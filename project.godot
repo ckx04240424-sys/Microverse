@@ -8,22 +8,43 @@
 
 config_version=5
 
+[animation]
+
+compatibility/default_parent_skeleton_in_mesh_instance_3d=true
+
 [application]
 
-config/name="Microverse"
-run/main_scene="uid://nhba2jdtsjsx"
-config/features=PackedStringArray("4.4", "GL Compatibility")
+config/name="嬴惑守心"
+run/main_scene="res://scene/ui/LoginScene.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
 [autoload]
 
 SettingsManager="*res://script/ui/SettingsManager.gd"
+AccountManager="*res://script/auth/AccountManager.gd"
+SmsManager="*res://script/auth/SmsManager.gd"
 DialogManager="*res://script/ai/DialogManager.gd"
 CharacterManager="*res://script/CharacterManager.gd"
 APIManager="*res://script/ai/APIManager.gd"
 GameSaveManager="*res://script/GameSaveManager.gd"
 SaveLoadUIManager="*res://scene/ui/SaveLoadUIManager.tscn"
 MemoryManager="*res://script/ai/memory/MemoryManager.gd"
+MapRegistry="*res://script/map/MapRegistry.gd"
+EntityData="*res://script/map/EntityData.gd"
+RandomNPCManager="*res://script/map/RandomNPCManager.gd"
+NetworkManager="*res://script/network/NetworkManager.gd"
+ServerManager="*res://script/network/ServerManager.gd"
+GuMarket="*res://script/economy/GuMarket.gd"
+GuHunger="*res://script/economy/GuHunger.gd"
+GuAlchemy="*res://script/cultivation/GuAlchemy.gd"
+LegacySystem="*res://script/worldview/LegacySystem.gd"
+CombatDirector="*res://script/combat/CombatDirector.gd"
+BeastManager="*res://script/combat/BeastManager.gd"
+EventSystem="*res://script/event/EventSystem.gd"
+QuestSystem="*res://script/quest/QuestSystem.gd"
+DeathPanel="*res://script/ui/DeathPanel.gd"
+AudioManager="*res://script/audio/AudioManager.gd"
 
 [display]
 
@@ -35,7 +56,7 @@ display/window/dpi/allow_hidpi=true
 
 [dotnet]
 
-project/assembly_name="Microverse"
+project/assembly_name="YingHuoShouXin"
 
 [input]
 
@@ -90,7 +111,27 @@ toggle_settings={
 }
 toggle_save_load={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":4194334,"physical_keycode":0,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":4194334,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+]
+}
+interact={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":69,"key_label":0,"unicode":101,"location":0,"echo":false,"script":null)
+]
+}
+spar={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":71,"key_label":0,"unicode":103,"location":0,"echo":false,"script":null)
+]
+}
+cultivation_panel={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":86,"key_label":0,"unicode":118,"location":0,"echo":false,"script":null)
+]
+}
+attack={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":74,"key_label":0,"unicode":106,"location":0,"echo":false,"script":null)
 ]
 }
 

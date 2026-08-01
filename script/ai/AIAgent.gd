@@ -18,6 +18,13 @@ var current_state = State.IDLE
 # 是否由玩家控制
 var is_player_controlled = false
 
+# 联机远端副本标志：不启动 AI 决策/定时器，不调用 API
+var is_remote := false
+
+# 随机 NPC 活跃行为定时器（本地规则：按职业去场所，场所内闲逛）
+var _ambient_timer: Timer
+var _ambient_origin := Vector2.INF
+
 # 角色节点引用
 @onready var character = get_parent()
 @onready var character_controller = character
@@ -26,14 +33,27 @@ var is_player_controlled = false
 
 # 定时器，用于定期进行AI决策
 var decision_timer: Timer
+var _initial_delay: Timer
 
 # 直接使用自动加载单例
 @onready var api_manager = get_node("/root/APIManager")
 
-# 添加新的感知相关变量
-@onready var room_manager = get_node("/root/Office/RoomManager")
+# 添加新的感知相关变量（多地图：动态查找当前场景的 RoomManager）
+@onready var room_manager = get_tree().get_first_node_in_group("room_manager")
+
+func set_remote(value: bool) -> void:
+	is_remote = value
+	if is_remote:
+		if decision_timer:
+			decision_timer.stop()
+		if _initial_delay:
+			_initial_delay.stop()
+		if _ambient_timer:
+			_ambient_timer.stop()
 
 func _ready():
+	if is_remote:
+		return  # 远端副本（联机显示用）不跑 AI 决策
 	# 创建并配置决策定时器
 	decision_timer = Timer.new()
 	decision_timer.wait_time = 60  # 每1分钟进行一次决策
@@ -43,12 +63,20 @@ func _ready():
 	decision_timer.start()
 	
 	# 创建一个一次性定时器，等待10秒后再开始第一次决策
-	var initial_delay = Timer.new()
-	initial_delay.wait_time = 10.0
-	initial_delay.one_shot = true
-	add_child(initial_delay)
-	initial_delay.timeout.connect(func(): make_decision())
-	initial_delay.start()
+	_initial_delay = Timer.new()
+	_initial_delay.wait_time = 10.0
+	_initial_delay.one_shot = true
+	add_child(_initial_delay)
+	_initial_delay.timeout.connect(func(): make_decision())
+	_initial_delay.start()
+
+	# 随机 NPC 活跃行为定时器：按职业去场所活动（本地规则，不占 API，让街景活络）
+	_ambient_timer = Timer.new()
+	_ambient_timer.wait_time = 12.0
+	_ambient_timer.one_shot = false
+	add_child(_ambient_timer)
+	_ambient_timer.timeout.connect(_on_ambient_timeout)
+	_ambient_timer.start()
 
 # 切换玩家控制状态
 func toggle_player_control(enabled: bool):
@@ -64,6 +92,8 @@ func toggle_player_control(enabled: bool):
 # 定时器超时时进行决策
 func _on_decision_timer_timeout():
 	if not is_player_controlled:
+		if CombatDirector.is_striking(character.name):
+			return  # 正在出手惩戒，专注追杀
 		make_decision()
 
 # 修改生成场景描述函数
@@ -177,41 +207,29 @@ func get_direction_description(from_pos: Vector2, to_pos: Vector2) -> String:
 	else:
 		return "东南方向"
 
-# 获取环境信息
+# 获取环境信息（多地图：按 MapRegistry 当前地图描述）
 func get_environment_info() -> String:
-	# 获取当前场景名称
-	var current_scene = get_tree().current_scene.name
-	var environment_info = ""
-	
-	# 根据场景名称提供不同的环境描述
-	match current_scene:
-		"Office":
-			environment_info = "这是一家现代化的公司，有多个工作区、会议室和休息区。办公室装修简洁明亮，有大窗户可以看到外面的景色。"
-		"School":
-			environment_info = "这是一个学校。"
-		"Jail":
-			environment_info = "这是监狱。"
-		_:
-			# 默认描述
-			environment_info = "。"
-	
+	# 获取当前地图信息
+	var map_info = MapRegistry.get_map_info(MapRegistry.current_map_id)
+	var environment_info = map_info.get("description", "这里是一片未知的区域。")
+
 	# 添加时间信息
 	var time = Time.get_time_dict_from_system()
 	var hour = time.hour
 	var time_description = ""
 	
 	if hour >= 6 and hour < 9:
-		time_description = "现在是早晨，办公室刚开始一天的工作。"
+		time_description = "现在是清晨，天宝城的族人已陆续起身，各堂开始晨课与劳作，矿脉传来叮叮当当的开凿声。"
 	elif hour >= 9 and hour < 12:
-		time_description = "现在是上午，办公室正处于工作高峰期。"
+		time_description = "现在是上午，天宝城各堂事务正忙，蛊虫坊炉火正旺，市集上人来人往。"
 	elif hour >= 12 and hour < 14:
-		time_description = "现在是午餐时间，一些同事可能去吃午饭了。"
+		time_description = "现在是午时，族人大多在用午膳歇息，城中稍显安静。"
 	elif hour >= 14 and hour < 18:
-		time_description = "现在是下午，大家都在专注工作。"
+		time_description = "现在是下午，各堂族务依旧繁忙，矿道与坊市皆有人往来。"
 	elif hour >= 18 and hour < 21:
-		time_description = "现在是傍晚，一些同事开始准备下班。"
+		time_description = "现在是黄昏，各堂开始收工，族人陆续回宅，巡城卫队开始换防。"
 	else:
-		time_description = "现在是夜晚，办公室只有少数人在加班。"
+		time_description = "现在是夜晚，天宝城城门已闭，唯有城头巡夜的蛊师与宗祠的灯火未熄。"
 	
 	environment_info += "\n" + time_description
 	return environment_info
@@ -224,35 +242,35 @@ func get_object_info(obj: Node2D) -> String:
 	if obj is StaticBody2D:
 		# 检查物品类型并添加相应描述
 		if "Chair" in obj.name or obj.is_in_group("chairs"):
-			info += "（一把椅子，可以坐下休息或工作）"
+			info += "（一把木椅，可以坐下歇息或处理事务）"
 			# 检查椅子是否被占用
 			if obj.has_method("is_occupied") and obj.is_occupied():
 				info += "，目前有人正在使用"
 			else:
 				info += "，目前无人使用"
 		elif "Desk" in obj.name:
-			info += "（一张办公桌，可以在这里工作、放置电脑和文件）"
+			info += "（一张桌案，可以伏案处理文书）"
 		elif "Computer" in obj.name:
-			info += "（一台电脑，可以用来处理工作、查看邮件或浏览网页）"
+			info += "（一件金铁器物，可用来查阅城务记录）"
 		elif "Printer" in obj.name:
-			info += "（一台打印机，可以打印文件）"
+			info += "（一件铜制机关，可拓印文书）"
 		elif "CoffeeMachine" in obj.name:
-			info += "（一台咖啡机，可以提供咖啡提神）"
+			info += "（一尊茶炉，可以煮茶提神）"
 		elif "WaterDispenser" in obj.name:
-			info += "（一台饮水机，可以喝水解渴）"
+			info += "（一口水缸，可以喝水解渴）"
 		elif "Sofa" in obj.name:
-			info += "（一张沙发，可以坐下休息放松）"
+			info += "（一张软榻，可以坐下休息放松）"
 		elif "Whiteboard" in obj.name:
-			info += "（一块白板，可以用来开会讨论或记录想法）"
+			info += "（一面铁板书架，可用来记录议事要点）"
 		elif "Bookshelf" in obj.name:
-			info += "（一个书架，存放各种书籍和资料）"
+			info += "（一个书架，存放各种典籍和卷宗）"
 		elif "FileCabinet" in obj.name:
-			info += "（一个文件柜，存放重要文件和档案）"
+			info += "（一个书柜，存放重要文书和档案）"
 		elif "Plant" in obj.name:
-			info += "（一盆植物，为办公环境增添生机）"
+			info += "（一盆灵植，为堂中增添生机）"
 		else:
 			# 默认描述
-			info += "（一个办公用品）"
+			info += "（一件堂中器物）"
 	
 	# 添加距离信息
 	var distance = int(obj.global_position.distance_to(character.global_position))
@@ -275,7 +293,7 @@ func get_character_status_info(char_node = null) -> String:
 	var health = target_character.get_meta("health", "良好")
 	
 	status_info += "\n\n个人状态信息："
-	status_info += "\n- 存款：" + str(money) + "元"
+	status_info += "\n- 身家积蓄（以元石计）：" + str(money)
 	status_info += "\n- 心情状态：" + mood
 	status_info += "\n- 健康状况：" + health
 	
@@ -285,7 +303,7 @@ func get_character_status_info(char_node = null) -> String:
 	# 情感关系信息
 	var relations = target_character.get_meta("relations", {})
 	if relations.size() > 0:
-		status_info += "\n\n对其他同事的情感关系："
+		status_info += "\n\n对其他族人的情感关系："
 		for target_name in relations:
 			var relation = relations[target_name]
 			var emotion_type = relation["type"] if relation.has("type") else "未知"
@@ -306,25 +324,23 @@ func get_character_status_info(char_node = null) -> String:
 	
 	return status_info
 
-# 获取公司员工信息字符串
+# 获取家族成员信息字符串
 func get_company_employees_info() -> String:
-	var employees_info = "\n\n公司员工名单及职位信息："
+	var employees_info = "\n\n家族成员名单及职位信息："
 	
 	# 遍历CharacterPersonality中的所有角色配置
 	for character_name in CharacterPersonality.PERSONALITY_CONFIG:
 		var personality = CharacterPersonality.PERSONALITY_CONFIG[character_name]
 		employees_info += "\n- " + character_name + "：" + personality["position"]
 	
-	employees_info += "\n注意：在生成任何内容时，只能提及以上列出的员工，不要创造新的角色名字。"
+	employees_info += "\n注意：在生成任何内容时，只能提及以上列出的族人，不要创造新的角色名字。"
 	return employees_info
 
-# 获取公司基本信息字符串
+# 获取家族基本信息字符串
 func get_company_basic_info() -> String:
-	var company_info = "\n\n公司基本信息："
-	company_info += "\n你们公司的主要产品是《CountSheep》小游戏。"
-	company_info += "\n游戏宣传语：Can't Sleep? Count Sheep"
-	company_info += "\n游戏玩法：通过让用户数手机屏幕上跳过的小羊，然后有九宫格数字按钮来计数得分。"
-	company_info += "\n该游戏目前十分流行，吸引了许多跟时髦的小青年充值购买小羊皮肤和按键皮肤。"
+	var company_info = "\n\n家族基本信息："
+	company_info += "\n机构名称：" + BackgroundStoryManager.get_current_company_name()
+	company_info += "\n" + BackgroundStoryManager.get_current_background_description()
 	return company_info
 
 # 获取角色任务信息
@@ -428,47 +444,72 @@ func _generate_random_task(character_node):
 	var tasks_pool = []
 	
 	# 通用任务
-	tasks_pool.append("检查邮件")
-	tasks_pool.append("整理工作区")
-	tasks_pool.append("与同事交流")
-	tasks_pool.append("参加会议")
-	tasks_pool.append("休息放松一下")
-	tasks_pool.append("准备明天的工作")
-	tasks_pool.append("回复重要邮件")
-	tasks_pool.append("整理文件")
-	tasks_pool.append("学习新技能")
-	tasks_pool.append("思考工作改进方案")
-	tasks_pool.append("与上级沟通工作进展")
-	tasks_pool.append("帮助同事解决问题")
-	tasks_pool.append("制定工作计划")
-	tasks_pool.append("总结今日工作")
-	tasks_pool.append("准备工作报告")
+	tasks_pool.append("巡视族中各堂事务")
+	tasks_pool.append("整理堂内文书卷宗")
+	tasks_pool.append("与族中同辈交流族务")
+	tasks_pool.append("前往宗祠敬香")
+	tasks_pool.append("歇息片刻，调息养气")
+	tasks_pool.append("为明日族务做准备")
+	tasks_pool.append("研读金道蛊经")
+	tasks_pool.append("清点本堂的蛊虫与物资")
+	tasks_pool.append("练习金道蛊术")
+	tasks_pool.append("思量家族振兴之策")
+	tasks_pool.append("向族长禀报本堂近况")
+	tasks_pool.append("帮其他族人解决难题")
+	tasks_pool.append("拟定本堂的族务安排")
+	tasks_pool.append("总结今日族务")
+	tasks_pool.append("准备堂中议事所需文书")
 	
-	# 根据职位添加特定任务
-	if personality["position"].to_lower().contains("经理") or personality["position"].to_lower().contains("主管"):
-		tasks_pool.append("审核团队报告")
-		tasks_pool.append("分配工作任务")
-		tasks_pool.append("评估团队表现")
-		tasks_pool.append("制定部门策略")
-		tasks_pool.append("与其他部门协调")
-	elif personality["position"].to_lower().contains("销售"):
-		tasks_pool.append("联系潜在客户")
-		tasks_pool.append("准备销售演示")
-		tasks_pool.append("跟进销售线索")
-		tasks_pool.append("更新客户资料")
-		tasks_pool.append("制定销售策略")
-	elif personality["position"].to_lower().contains("技术") or personality["position"].to_lower().contains("工程"):
-		tasks_pool.append("修复技术问题")
-		tasks_pool.append("开发新功能")
-		tasks_pool.append("代码审查")
-		tasks_pool.append("技术文档编写")
-		tasks_pool.append("系统测试")
-	elif personality["position"].to_lower().contains("人力") or personality["position"].to_lower().contains("HR"):
-		tasks_pool.append("审核简历")
-		tasks_pool.append("安排面试")
-		tasks_pool.append("处理员工问题")
-		tasks_pool.append("组织团队活动")
-		tasks_pool.append("更新员工档案")
+	# 根据职位（堂口）添加特定任务
+	if personality["position"].contains("族长"):
+		tasks_pool.append("召集内议堂共议族中大事")
+		tasks_pool.append("巡视天宝城防务与矿脉")
+		tasks_pool.append("考校嫡系子弟的修为进境")
+		tasks_pool.append("督办工堂炼道古籍研习")
+		tasks_pool.append("接见外族来使，周旋白秋原局势")
+		tasks_pool.append("为供奉铁无伤寻访延寿之法")
+	elif personality["position"].contains("兵堂"):
+		tasks_pool.append("登城头检阅护城卫队")
+		tasks_pool.append("巡查矿脉沿线布防")
+		tasks_pool.append("操练青壮蛊师的杀伐之道")
+		tasks_pool.append("清点城防蛊虫与兵器")
+		tasks_pool.append("在布防图上标记敌情动向")
+	elif personality["position"].contains("刑堂"):
+		tasks_pool.append("审理族中纠纷案件")
+		tasks_pool.append("巡查族规执行情况")
+		tasks_pool.append("训诫触犯族规的子弟")
+		tasks_pool.append("誊录今日审案卷宗")
+		tasks_pool.append("考校刑堂执役的用刑之法")
+	elif personality["position"].contains("商堂"):
+		tasks_pool.append("核算城税与商税账目")
+		tasks_pool.append("与外来商贾洽谈矿产出货")
+		tasks_pool.append("巡视逢五市集的交易")
+		tasks_pool.append("盘点三条矿脉的产出入账")
+		tasks_pool.append("为族中采买稀缺蛊材")
+	elif personality["position"].contains("学堂"):
+		tasks_pool.append("为族中孩童讲授《玄金诀》")
+		tasks_pool.append("批阅弟子修行笔记")
+		tasks_pool.append("筹备少年考核与资质评定")
+		tasks_pool.append("为资质平庸的弟子开小灶补课")
+		tasks_pool.append("修撰族中功法手札")
+	elif personality["position"].contains("工堂"):
+		tasks_pool.append("改良金道蛊虫（如【铁壁蛊】）")
+		tasks_pool.append("坐镇炼蛊工坊看火候")
+		tasks_pool.append("锻造并保养族中兵器")
+		tasks_pool.append("研读炼道古籍，记录炼蛊心得")
+		tasks_pool.append("考校三个徒弟的炼蛊之术")
+	elif personality["position"].contains("农堂"):
+		tasks_pool.append("下田巡看蛊麦长势")
+		tasks_pool.append("清点粮仓储备")
+		tasks_pool.append("照料黑铁山脚的铁蹄羊")
+		tasks_pool.append("调配粮畜蛊虫催熟梯田")
+		tasks_pool.append("为全城口粮统筹算账")
+	elif personality["position"].contains("医堂"):
+		tasks_pool.append("为伤病族人诊治")
+		tasks_pool.append("为蛊虫疗伤治病")
+		tasks_pool.append("研习金道反噬之伤的医法")
+		tasks_pool.append("实验金道为刀、木道为药之术")
+		tasks_pool.append("培养医堂学徒，传授医术")
 	
 	# 随机选择一个任务
 	var random_task = tasks_pool[randi() % tasks_pool.size()]
@@ -486,6 +527,9 @@ func _generate_random_task(character_node):
 
 # 生成决策并执行行为
 func make_decision():
+	# 正在出手惩戒：专注追杀，不做常规决策
+	if CombatDirector.is_striking(character.name):
+		return
 	# 如果正在等待API响应，跳过本次决策
 	if character.name in waiting_responses and waiting_responses[character.name]:
 		print("[AIAgent] %s 正在等待上一次API响应，跳过本次决策" % character.name)
@@ -513,16 +557,16 @@ func make_decision():
 	var task_info = get_character_task_info(character)
 	
 	# 构建prompt
-	var prompt = "你是一个办公室员工，名字是%s。你的职位是：%s。你的性格是：%s。你的说话风格是：%s。你的工作职责是：%s。你的工作习惯是：%s。" % [
+	var prompt = "你是天宝城嬴家的族人，名字是%s。你的职位是：%s。你的性格是：%s。你的说话风格是：%s。你的职责是：%s。你的日常习惯是：%s。" % [
 		character.name,
-		personality["position"],
-		personality["personality"],
-		personality["speaking_style"],
-		personality["work_duties"],
-		personality["work_habits"]
+		personality.get("position", "天宝城散人"),
+		personality.get("personality", "普通的族人"),
+		personality.get("speaking_style", "正常的交谈方式"),
+		personality.get("work_duties", "并无固定职守"),
+		personality.get("work_habits", "没有特别记载")
 	]
 	
-	# 添加公司基本信息和员工名单信息
+	# 添加家族基本信息和成员名单信息
 	prompt += get_company_basic_info()
 	prompt += get_company_employees_info()
 	prompt += status_info  # 添加详细状态信息
@@ -534,13 +578,26 @@ func make_decision():
 	prompt += "\n- 你的健康状况可能限制你的活动能力"
 	prompt += "\n- 你的财务状况可能影响你对金钱相关话题的敏感度"
 	prompt += "\n- 你的记忆会影响你对当前情况的判断"
-	prompt += "\n- 你对其他同事的情感关系会影响你是否愿意与他们互动"
+	prompt += "\n- 你对其他族人的情感关系会影响你是否愿意与他们互动"
 	prompt += "\n- 你应该优先考虑完成渴望程度高的任务"
 	prompt += "\n- 你的行动应该与当前最重要的任务相关"
 	prompt += "\n\n根据以上所有信息，你想要采取什么行动？请从以下选项中选择一个："
 	prompt += "\n1. 调整任务（重新安排或修改当前的任务优先级）"
 	prompt += "\n2. 继续当前任务（执行当前最重要的任务）"
-	prompt += "\n请只回复数字1或2，不要有任何其他文字。"
+	# 家老/族长：注入威胁值上下文（AI 私有数据库），允许"出手惩戒"决策（规则+AI 混合）
+	var is_elder: bool = EntityData.fixed_characters.has(character.name)
+	if is_elder:
+		var pname: String = ""
+		if not EntityData.player_character.is_empty():
+			pname = String(EntityData.player_character.get("name", ""))
+		if pname != "":
+			prompt += "\n\n作为家老/族长，你对每个族人都暗中记着威胁值（0~100，越高越是祸害，此值只存你心中，绝不示人）。"
+			prompt += "\n" + ThreatSystem.describe(character.name, pname)
+			prompt += "\n若其恶行已令你忍无可忍（威胁值≥50），你可以亲自出手惩戒。"
+		prompt += "\n3. 出手惩戒（动用你的蛊虫收拾你所认定的祸害）"
+		prompt += "\n请只回复数字1、2或3，不要有任何其他文字。"
+	else:
+		prompt += "\n请只回复数字1或2，不要有任何其他文字。"
 	
 	# 使用APIManager生成AI决策
 	var character_name = character.name if character else "Unknown"
@@ -593,6 +650,9 @@ func _on_decision_request_completed(result, _response_code, headers, body, char_
 		"2":  # 继续当前任务
 			print("[AIAgent] %s 决定继续当前任务" % target_character.name)
 			await _continue_current_task(target_character)
+		"3":  # 出手惩戒（家老/族长动用蛊虫，AI 依据威胁值判断）
+			print("[AIAgent] %s 决定出手惩戒" % target_character.name)
+			_start_strike(target_character)
 		_:
 			print("[AIAgent] 无效的决策：", decision)
 
@@ -625,14 +685,14 @@ func make_conversation_decision():
 	var task_info = get_character_task_info(character)
 	
 	# 构建聊天决策prompt
-	var prompt = "你是一个办公室员工，名字是%s。你的职位是：%s。你的性格是：%s。你的说话风格是：%s。" % [
+	var prompt = "你是天宝城嬴家的族人，名字是%s。你的职位是：%s。你的性格是：%s。你的说话风格是：%s。" % [
 		character.name,
 		personality["position"],
 		personality["personality"],
 		personality["speaking_style"]
 	]
 	
-	# 添加公司基本信息和员工名单信息
+	# 添加家族基本信息和成员名单信息
 	prompt += get_company_basic_info()
 	prompt += get_company_employees_info()
 	prompt += status_info
@@ -716,7 +776,7 @@ func _generate_farewell_message(char_node, partner_node):
 		chat_history = history_node.get_recent_conversation_with(partner_node.name, 5)
 	
 	# 构建告别消息prompt
-	var prompt = "你是一个办公室员工，名字是%s。你的职位是：%s。你的性格是：%s。你的说话风格是：%s。" % [
+	var prompt = "你是天宝城嬴家的族人，名字是%s。你的职位是：%s。你的性格是：%s。你的说话风格是：%s。" % [
 		char_node.name,
 		personality["position"],
 		personality["personality"],
@@ -783,7 +843,7 @@ func _send_farewell_and_end_conversation(char_node, partner_node, farewell_messa
 	var dialog_manager = get_node("/root/DialogManager")
 	if dialog_manager:
 		# 创建对话气泡显示告别消息
-		var dialog_bubble_scene = preload("res://scene/UI/DialogBubble.tscn")
+		var dialog_bubble_scene = preload("res://scene/ui/DialogBubble.tscn")
 		var dialog_bubble = dialog_bubble_scene.instantiate()
 		get_tree().root.add_child(dialog_bubble)
 		dialog_bubble.target_node = char_node
@@ -860,7 +920,7 @@ func generate_thinking_content(char_node = null):
 	var money = target_character.get_meta("money", 0)
 	var mood = target_character.get_meta("mood", "普通")
 	var health = target_character.get_meta("health", "良好")
-	prompt += "\n当前状态：心情%s，健康%s，存款%d元。" % [mood, health, money]
+	prompt += "\n当前状态：心情%s，健康%s，身家积蓄（以元石计）%d。" % [mood, health, money]
 	
 	# 添加最重要的任务信息
 	if tasks_info != "":
@@ -917,16 +977,16 @@ func _generate_initial_tasks():
 	var status_info = get_character_status_info(character)
 	
 	# 构建生成任务的prompt
-	var prompt = "你是一个办公室员工，名字是%s。你的职位是：%s。你的性格是：%s。你的说话风格是：%s。你的工作职责是：%s。你的工作习惯是：%s。" % [
+	var prompt = "你是天宝城嬴家的族人，名字是%s。你的职位是：%s。你的性格是：%s。你的说话风格是：%s。你的职责是：%s。你的日常习惯是：%s。" % [
 		character.name,
-		personality["position"],
-		personality["personality"],
-		personality["speaking_style"],
-		personality["work_duties"],
-		personality["work_habits"]
+		personality.get("position", "天宝城散人"),
+		personality.get("personality", "普通的族人"),
+		personality.get("speaking_style", "正常的交谈方式"),
+		personality.get("work_duties", "并无固定职守"),
+		personality.get("work_habits", "没有特别记载")
 	]
 	
-	# 添加公司基本信息和员工名单信息
+	# 添加家族基本信息和成员名单信息
 	prompt += get_company_basic_info()
 	prompt += get_company_employees_info()
 	prompt += status_info
@@ -938,9 +998,9 @@ func _generate_initial_tasks():
 	prompt += "\n- 每个任务用一句话描述（20-50字）"
 	prompt += "\n\n请按以下格式输出，每行一个任务，格式为：任务描述|渴望程度（1-10的数字）"
 	prompt += "\n例如："
-	prompt += "\n完成本月的销售报告|8"
-	prompt += "\n与同事讨论新项目方案|6"
-	prompt += "\n整理办公桌上的文件|4"
+	prompt += "\n巡视北段矿脉布防|8"
+	prompt += "\n与刑堂家老商议族规修订|6"
+	prompt += "\n整理堂内积压的文书|4"
 	prompt += "\n\n请生成3个任务："
 	
 	# 使用APIManager生成任务
@@ -1044,13 +1104,13 @@ func _adjust_tasks(char_node = null):
 	var scene_description = generate_scene_description()
 	
 	# 构建调整任务的prompt
-	var prompt = "你是一个办公室员工，名字是%s。你的职位是：%s。你的性格是：%s。" % [
+	var prompt = "你是天宝城嬴家的族人，名字是%s。你的职位是：%s。你的性格是：%s。" % [
 		target_character.name,
 		personality["position"],
 		personality["personality"]
 	]
 	
-	# 添加公司基本信息和员工名单信息
+	# 添加家族基本信息和成员名单信息
 	prompt += get_company_basic_info()
 	prompt += get_company_employees_info()
 	prompt += status_info
@@ -1154,13 +1214,13 @@ func _continue_current_task(char_node = null):
 	var scene_description = generate_scene_description()
 	
 	# 构建执行任务的prompt
-	var prompt = "你是一个办公室员工，名字是%s。你的职位是：%s。你的性格是：%s。" % [
+	var prompt = "你是天宝城嬴家的族人，名字是%s。你的职位是：%s。你的性格是：%s。" % [
 		target_character.name,
 		personality["position"],
 		personality["personality"]
 	]
 	
-	# 添加公司基本信息和员工名单信息
+	# 添加家族基本信息和成员名单信息
 	prompt += get_company_basic_info()
 	prompt += get_company_employees_info()
 	prompt += status_info
@@ -1233,6 +1293,20 @@ func _add_memory(target_character, content: String):
 	# 使用MemoryManager添加记忆
 	MemoryManager.add_memory(target_character, content, MemoryManager.MemoryType.PERSONAL, MemoryManager.MemoryImportance.NORMAL)
 
+# 出手惩戒：家老/族长依据威胁值（AI 私有数据库）动用蛊虫收拾目标（战斗由 CombatDirector 驱动）
+func _start_strike(target_character):
+	if not EntityData.fixed_characters.has(target_character.name):
+		return
+	var target_name: String = ""
+	if not EntityData.player_character.is_empty():
+		target_name = String(EntityData.player_character.get("name", ""))
+	if target_name == "":
+		return
+	if CombatDirector.is_striking(target_character.name):
+		return
+	CombatDirector.begin_strike(target_character, target_name)
+	_add_memory(target_character, "你对%s的恶行忍无可忍，决定亲自出手惩戒。" % target_name)
+
 # 执行任务相关的移动
 func _execute_task_movement(target_character, current_task):
 	# 如果正在等待API响应，跳过
@@ -1244,17 +1318,17 @@ func _execute_task_movement(target_character, current_task):
 	var scene_description = generate_scene_description()
 	
 	# 构建移动决策的prompt
-	var prompt = "你是一个办公室员工，名字是%s。你的职位是：%s。" % [
+	var prompt = "你是天宝城嬴家的族人，名字是%s。你的职位是：%s。" % [
 		target_character.name,
 		personality["position"]
 	]
 	
-	# 添加公司基本信息和员工名单信息
+	# 添加家族基本信息和成员名单信息
 	prompt += get_company_basic_info()
 	prompt += get_company_employees_info()
 	prompt += "\n" + scene_description
 	prompt += "\n\n你当前的任务是：%s" % current_task.description
-	prompt += "\n\n为了完成这个任务，你需要移动到哪里？请根据当前环境中的物品以及公司员工信息，选择一个最合适的目标。"
+	prompt += "\n\n为了完成这个任务，你需要移动到哪里？请根据当前环境中的物品以及家族成员信息，选择一个最合适的目标。"
 	prompt += "\n请只回复目标的名字，不要有任何其他文字。如果没有合适的目标，请回复'无合适目标'。"
 	print(prompt)
 	# 使用APIManager生成决策
@@ -1362,23 +1436,23 @@ func _execute_task_conversation(target_character, current_task):
 	
 	if available_chars.size() == 0:
 		print("[AIAgent] %s 没有其他角色可以交谈" % target_character.name)
-		_add_memory(target_character, "你想要通过对话来完成任务'%s'，但是公司里没有其他人。" % current_task.description)
+		_add_memory(target_character, "你想要通过对话来完成任务'%s'，但是天宝城里没有其他人。" % current_task.description)
 		return
 	
 	# 获取角色人设
 	var personality = CharacterPersonality.get_personality(target_character.name)
 	
 	# 构建对话选择的prompt，包含角色的精确坐标信息
-	var prompt = "你是一个办公室员工，名字是%s。你的职位是：%s。" % [
+	var prompt = "你是天宝城嬴家的族人，名字是%s。你的职位是：%s。" % [
 		target_character.name,
 		personality["position"]
 	]
 	
-	# 添加公司基本信息和员工名单信息
+	# 添加家族基本信息和成员名单信息
 	prompt += get_company_basic_info()
 	prompt += get_company_employees_info()
 	prompt += "\n\n你当前的任务是：%s" % current_task.description
-	prompt += "\n\n公司里有以下同事可以交谈："
+	prompt += "\n\n天宝城内有以下族人可以交谈："
 	for char in available_chars:
 		var char_personality = CharacterPersonality.get_personality(char.name)
 		var char_room = room_manager.get_current_room(room_manager.rooms, char.global_position)
@@ -1507,14 +1581,14 @@ func _execute_task_thinking(target_character, current_task):
 	var scene_description = generate_scene_description()
 	
 	# 构建思考prompt
-	var prompt = "你是一个办公室员工，名字是%s。你的职位是：%s。你的性格是：%s。你的说话风格是：%s。" % [
+	var prompt = "你是天宝城嬴家的族人，名字是%s。你的职位是：%s。你的性格是：%s。你的说话风格是：%s。" % [
 		target_character.name,
 		personality["position"],
 		personality["personality"],
 		personality["speaking_style"]
 	]
 	
-	# 添加公司基本信息和员工名单信息
+	# 添加家族基本信息和成员名单信息
 	prompt += get_company_basic_info()
 	prompt += get_company_employees_info()
 	prompt += status_info
@@ -1706,6 +1780,17 @@ func initiate_conversation(other_character: Node2D, char_node = null):
 func _execute_default_decision(target_character):
 	print("[AIAgent] %s 使用默认决策逻辑" % target_character.name)
 	
+	# 家老/族长默认决策：威胁值最高的目标达到出手阈值 → 亲自出手惩戒（规则+AI 混合的 AI 端兜底）
+	if EntityData.fixed_characters.has(target_character.name):
+		var top := ThreatSystem.highest_target(target_character.name)
+		if not top.is_empty() and int(top.value) >= ThreatSystem.STRIKE_THRESHOLD:
+			var pname: String = ""
+			if not EntityData.player_character.is_empty():
+				pname = String(EntityData.player_character.get("name", ""))
+			if pname != "" and pname == String(top.name):
+				_start_strike(target_character)
+				return
+	
 	# 获取当前任务
 	var tasks = target_character.get_meta("tasks", [])
 	if tasks.is_empty():
@@ -1812,11 +1897,11 @@ func _rearrange_task_priorities_default(target_character):
 # 默认添加紧急任务
 func _add_urgent_task_default(target_character):
 	var urgent_tasks = [
-		"处理紧急邮件",
-		"参加临时会议",
-		"解决突发问题",
-		"协助同事完成工作",
-		"准备重要报告"
+		"处置城北矿脉的突发塌方",
+		"召集内议堂应对赵家火道来犯",
+		"捉拿潜城刺探的奸细",
+		"为突染疫病的族人施救",
+		"押送一批金道矿石入库"
 	]
 	
 	var urgent_task = {
@@ -1876,14 +1961,14 @@ func _handle_target_not_found(target_character, target_name: String, current_tas
 		room_names.append(room_name)
 	
 	# 构建决策prompt
-	var prompt = "你是一个办公室员工，名字是%s。你的职位是：%s。" % [
+	var prompt = "你是天宝城嬴家的族人，名字是%s。你的职位是：%s。" % [
 		target_character.name,
 		personality["position"]
 	]
 	
 	prompt += "\n\n你当前的任务是：%s" % current_task.description
 	prompt += "\n你想要找到'%s'来完成这个任务，但是在当前房间没有找到这个目标。" % target_name
-	prompt += "\n\n公司有以下房间：%s" % ", ".join(room_names)
+	prompt += "\n\n天宝城有以下地点：%s" % ", ".join(room_names)
 	prompt += "\n\n请选择你的行动："
 	prompt += "\n1. 去其他房间寻找'%s'" % target_name
 	prompt += "\n2. 留在原地，重新安排任务"
@@ -1967,7 +2052,7 @@ func _choose_room_to_search(target_character, target_name: String, current_task)
 		return
 	
 	# 构建房间选择prompt
-	var prompt = "你是一个办公室员工，名字是%s。你的职位是：%s。" % [
+	var prompt = "你是天宝城嬴家的族人，名字是%s。你的职位是：%s。" % [
 		target_character.name,
 		personality["position"]
 	]
@@ -2050,12 +2135,12 @@ func _reschedule_task(target_character, current_task, failed_target_name: String
 	var scene_description = generate_scene_description()
 	
 	# 构建重新安排任务的prompt
-	var prompt = "你是一个办公室员工，名字是%s。你的职位是：%s。" % [
+	var prompt = "你是天宝城嬴家的族人，名字是%s。你的职位是：%s。" % [
 		target_character.name,
 		personality["position"]
 	]
 	
-	# 添加公司基本信息和员工名单信息
+	# 添加家族基本信息和成员名单信息
 	prompt += get_company_basic_info()
 	prompt += get_company_employees_info()
 	prompt += "\n" + scene_description
@@ -2065,7 +2150,7 @@ func _reschedule_task(target_character, current_task, failed_target_name: String
 	prompt += "\n\n请重新安排一个新的任务，这个任务应该："
 	prompt += "\n1. 适合你的职位和当前环境"
 	prompt += "\n2. 可以在当前环境中完成"
-	prompt += "\n3. 符合办公室工作的常理"
+	prompt += "\n3. 符合天宝城家族事务的常理"
 	prompt += "\n\n请只回复新任务的描述，不要有任何其他文字。"
 	
 	print(prompt)
@@ -2211,3 +2296,96 @@ func _cleanup_tracking_timer(tracking_timer: Timer):
 	if tracking_timer and is_instance_valid(tracking_timer):
 		tracking_timer.stop()
 		tracking_timer.queue_free()
+
+# ============================================================
+# 随机 NPC 活跃行为（本地规则，不占 API）：按职业去工作场所"上班"，场所内踱步/坐下
+# ============================================================
+func _on_ambient_timeout() -> void:
+	# 只对随机 NPC 生效；被玩家选中/联机远端副本不打扰
+	if is_remote or is_player_controlled:
+		return
+	if not EntityData.is_random_npc(character.name):
+		return
+	# 正在出手惩戒 / 挂机池静养：专注自身状态
+	if CombatDirector.is_striking(character.name) or CombatDirector.is_pooling():
+		return
+	# 正在与人对话：不动弹
+	if dialog_manager and dialog_manager.is_character_in_conversation(character):
+		return
+	# 场景切换后 room_manager 引用会失效（group 节点被重建），每次重新获取
+	var rm = get_tree().get_first_node_in_group("room_manager")
+	if rm == null:
+		return
+	room_manager = rm
+	# 正在赶路途中：等到达目标后再安排下一个动作
+	if character_controller.navigation_path.size() > 0:
+		return
+	# 正坐着：坐一阵后站起继续活动
+	if character_controller.is_sitting:
+		if randi() % 100 < 40:
+			character_controller.stand_up_from_chair()
+		return
+	var npc: Dictionary = _find_npc_entity(character.name)
+	if npc.is_empty():
+		return
+	var work_room = _find_room_by_name(String(npc.get("work_place", "")))
+	if work_room == null:
+		# 无固定工作场所（老档缺映射等）：围绕出生岗点附近闲逛
+		if _ambient_origin == Vector2.INF:
+			_ambient_origin = character.global_position
+		character_controller.move_to(_ambient_origin + _random_offset(140.0))
+		return
+	var current_room = room_manager.get_current_room(room_manager.rooms, character.global_position)
+	if current_room == null or current_room.name != work_room.name:
+		# 去上班：走到工作场所内随机一点，并把活动锚点设在场所中心
+		_ambient_origin = work_room.position
+		character_controller.move_to(_random_point_in_room(work_room))
+		return
+	# 已在工作场所内：偶尔找空椅坐下歇脚，其余时间在场所内踱步
+	if randi() % 100 < 35 and _try_sit_in_room(work_room):
+		return
+	character_controller.move_to(_random_point_in_room(work_room))
+
+# 从 EntityData 随机 NPC 池中按名字找实体
+func _find_npc_entity(npc_name: String) -> Dictionary:
+	for map_id in EntityData.random_npcs:
+		for npc in EntityData.random_npcs[map_id]:
+			if String(npc.get("name", "")) == npc_name:
+				return npc
+	return {}
+
+# 按房间显示名找房间（rooms 的 key 是 Area 节点名，RoomData.name 才是显示名）
+func _find_room_by_name(room_name: String) -> RoomData:
+	if room_name == "" or room_manager == null:
+		return null
+	for room in room_manager.rooms.values():
+		if room is RoomData and room.name == room_name:
+			return room
+	return null
+
+# 在房间矩形内随机取一个偏内圈的点（留出边距，避免贴着墙）
+func _random_point_in_room(room: RoomData) -> Vector2:
+	var margin_x := minf(32.0, room.size.x / 4)
+	var margin_y := minf(32.0, room.size.y / 4)
+	return room.position + Vector2(
+		randf_range(-room.size.x / 2 + margin_x, room.size.x / 2 - margin_x),
+		randf_range(-room.size.y / 2 + margin_y, room.size.y / 2 - margin_y)
+	)
+
+# 以当前位置为原点生成随机偏移点（40~radius 像素）
+func _random_offset(radius: float) -> Vector2:
+	var ang := randf() * TAU
+	return Vector2(cos(ang), sin(ang)) * randf_range(40.0, radius)
+
+# 找工作场所内一张空椅，走过去坐下（成功返回 true）
+func _try_sit_in_room(work_room: RoomData) -> bool:
+	var chairs: Array = get_tree().get_nodes_in_group("chairs")
+	var free: Array = []
+	for c in chairs:
+		if c.has_method("is_occupied") and not c.is_occupied() \
+				and room_manager.is_position_in_room(c.global_position, work_room):
+			free.append(c)
+	if free.is_empty():
+		return false
+	free.shuffle()
+	return character_controller.move_to_chair(free[0])

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://audiosmoke_scene_0001"]
+
+[ext_resource type="Script" path="res://script/test/AudioSmoke.gd" id="1_as"]
+
+[node name="AudioSmoke" type="Node"]
+script = ExtResource("1_as")
