@@ -3,172 +3,89 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>嬴惑守心 · 古镇人物游戏</title>
-<meta name="description" content="嬴惑守心 —— 金道蛊师家族模拟游戏（《蛊真人》世界观 · 北原天宝城·嬴家）。手机号一键登录，服务器联机，第 1 个服务器免费。">
+<title>嬴惑守心 - 蛊真人同人·古镇生存游戏</title>
 <style>
+  :root { --gold: #d4af37; --gold-dim: #a0802a; --ink: #1a1a1f; --bg: #0d0d11; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
     font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
-    background: #0b0d14;
-    color: #e8e6df;
-    line-height: 1.7;
+    background: radial-gradient(1200px 600px at 50% -100px, #232028, var(--bg)) var(--bg);
+    color: #e8e4da; line-height: 1.7; min-height: 100vh;
   }
-  .hero {
-    position: relative;
-    text-align: center;
-    padding: 90px 20px 60px;
-    background:
-      radial-gradient(ellipse at 50% 0%, rgba(210,180,90,0.18), transparent 60%),
-      linear-gradient(180deg, #10131f 0%, #0b0d14 100%);
-    border-bottom: 1px solid rgba(210,180,90,0.25);
-  }
-  .hero h1 {
-    font-size: 56px;
-    letter-spacing: 10px;
-    color: #f2d97e;
-    text-shadow: 0 0 30px rgba(242,217,126,0.35);
-  }
-  .hero .sub {
-    margin-top: 12px;
-    font-size: 18px;
-    color: #b8b2a0;
-    letter-spacing: 4px;
-  }
-  .hero .tag {
-    margin-top: 22px;
-    display: inline-block;
-    padding: 6px 20px;
-    border: 1px solid rgba(210,180,90,0.4);
-    border-radius: 20px;
-    font-size: 14px;
-    color: #d8c98a;
-  }
-  .download-box {
-    text-align: center;
-    padding: 50px 20px 60px;
-  }
-  .btn {
-    display: inline-block;
-    padding: 16px 48px;
-    margin: 8px;
-    border-radius: 10px;
-    font-size: 20px;
-    text-decoration: none;
-    transition: transform .15s ease, box-shadow .15s ease;
-  }
-  .btn-main {
-    background: linear-gradient(135deg, #e8c65a, #c99a2e);
-    color: #241a05;
-    font-weight: bold;
-    box-shadow: 0 6px 24px rgba(232,198,90,0.35);
-  }
-  .btn-main:hover { transform: translateY(-2px); box-shadow: 0 10px 32px rgba(232,198,90,0.5); }
-  .btn-ghost {
-    border: 1px solid #5a5450;
-    color: #cfc9bc;
-  }
-  .btn-ghost:hover { border-color: #d8c98a; color: #f2d97e; }
-  .meta { margin-top: 14px; font-size: 13px; color: #6f6a62; }
-  .section {
-    max-width: 960px;
-    margin: 0 auto;
-    padding: 40px 24px;
-  }
-  .section h2 {
-    font-size: 24px;
-    color: #f2d97e;
-    margin-bottom: 18px;
-    padding-left: 12px;
-    border-left: 3px solid #c99a2e;
-  }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-  .card {
-    background: #141827;
-    border: 1px solid #232a3d;
-    border-radius: 10px;
-    padding: 18px 20px;
-  }
-  .card h3 { color: #e8c65a; font-size: 17px; margin-bottom: 8px; }
-  .card p { font-size: 14px; color: #b4b0a6; }
-  ol.guide { padding-left: 20px; }
-  ol.guide li { margin: 8px 0; font-size: 15px; color: #d6d2c8; }
-  ol.guide b { color: #f2d97e; }
-  .note {
-    margin-top: 28px;
-    padding: 14px 18px;
-    background: rgba(210,180,90,0.08);
-    border: 1px dashed rgba(210,180,90,0.4);
-    border-radius: 8px;
-    font-size: 13px;
-    color: #c9c39a;
-  }
-  footer {
-    text-align: center;
-    padding: 30px;
-    font-size: 13px;
-    color: #57534c;
-    border-top: 1px solid #1a1f2e;
-  }
-  footer a { color: #8f876e; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 48px 24px 64px; }
+  h1 { font-size: 56px; letter-spacing: 10px; text-align: center; color: var(--gold);
+       text-shadow: 0 0 24px rgba(212,175,55,.35); margin-bottom: 6px; }
+  .sub { text-align: center; color: #b8a978; font-size: 16px; letter-spacing: 4px; margin-bottom: 10px; }
+  .ver { text-align: center; color: #7a7a88; font-size: 14px; margin-bottom: 40px; }
+  .ver b { color: var(--gold); }
+  .card { background: rgba(255,255,255,.03); border: 1px solid rgba(212,175,55,.25);
+          border-radius: 14px; padding: 28px 32px; margin-bottom: 26px; }
+  .card h2 { color: var(--gold); font-size: 22px; margin-bottom: 16px; letter-spacing: 2px; }
+  .download-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 640px) { .download-grid { grid-template-columns: 1fr; } }
+  .btn { display: block; text-align: center; text-decoration: none; border-radius: 10px;
+         padding: 18px 12px; font-size: 18px; letter-spacing: 1px; transition: all .15s; }
+  .btn-main { background: linear-gradient(180deg, #d4af37, #a0802a); color: #1a1a1f; font-weight: bold; }
+  .btn-main:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(212,175,55,.35); }
+  .btn-ghost { background: rgba(255,255,255,.05); color: #cfc9b8; border: 1px solid rgba(255,255,255,.15); }
+  .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+  .btn small { display: block; font-size: 12px; opacity: .8; margin-top: 4px; }
+  .mirror-tip { text-align: center; color: #8a8578; font-size: 13px; margin-top: 14px; }
+  .list { list-style: none; }
+  .list li { padding: 6px 0 6px 26px; position: relative; color: #d6d2c6; }
+  .list li::before { content: "◆"; position: absolute; left: 0; color: var(--gold-dim); font-size: 12px; top: 12px; }
+  .links { text-align: center; color: #6a6a78; font-size: 13px; margin-top: 34px; }
+  .links a { color: #8a85a0; text-decoration: none; }
+  .links a:hover { color: var(--gold); }
+  .note { color: #6a6a78; font-size: 12px; margin-top: 8px; }
 </style>
 </head>
 <body>
-
-<div class="hero">
+<div class="wrap">
   <h1>嬴惑守心</h1>
-  <div class="sub">MARS STATIONED AT ANTARES</div>
-  <div class="tag">北原 · 白秋原 · 天宝城 · 嬴家（金道蛊师家族）</div>
-</div>
+  <div class="sub">蛊真人同人 · 北原天宝城 · 古镇生存</div>
+  <div class="ver">当前版本 <b>v1.0.0 正式版</b>（支持 Windows / Android）</div>
 
-<div class="download-box">
-  <a class="btn btn-main" href="https://github.com/ckx04240424-sys/Microverse/releases/download/v1.0.0/yinghuo_windows.zip">下载 Windows 版 v1.0.0</a>
-  <a class="btn btn-main" href="https://github.com/ckx04240424-sys/Microverse/releases/download/v1.0.0/yinghuo_android.apk">下载 Android 版 v1.0.0</a>
-  <br>
-  <a class="btn btn-ghost" href="https://github.com/ckx04240424-sys/Microverse/releases">查看全部版本 / GitHub 发布页</a>
-  <div class="meta">Windows 64 位 · 143.5 MB（zip 解压运行 yinghuo_shouxin.exe）　|　Android 7.0+ · 140.4 MB（APK 直接安装，包名 com.guzhen.yinghuo）</div>
-</div>
-
-<div class="section">
-  <h2>游戏简介</h2>
-  <p style="color:#b4b0a6; font-size:15px;">
-    以《蛊真人》世界观为基底、融合原创《嬴家家族档案》的模拟经营游戏。
-    你是嬴家家族子弟，在北原白秋原·天宝城出生、修习金道，在八堂口（兵、刑、工、学、商、客、农、医）中谋职立身。
-    修炼进境、蛊市交易、探索野兽、经营家族、与 AI 角色对话互动，一步步在天宝城站稳脚跟。
-  </p>
-</div>
-
-<div class="section">
-  <h2>游戏特色</h2>
-  <div class="cards">
-    <div class="card"><h3>手机号一键登录</h3><p>短信验证码登录，手机号即账号，首次登录自动注册。</p></div>
-    <div class="card"><h3>必须加入服务器</h3><p>房主即服务器（P2P）。生成服务器获得 6 位服务器 ID，朋友凭 ID 加入；局域网可自动发现。</p></div>
-    <div class="card"><h3>第 1 个服务器免费</h3><p>每台机器免费开 1 个服务器，上限 8 人同游。</p></div>
-    <div class="card"><h3>AI 角色世界</h3><p>嬴家九人（族长嬴渊与八位家老）由 AI 驱动，可对话、闲聊、接任务。</p></div>
-    <div class="card"><h3>蛊市经济</h3><p>天宝城坊市：蛊虫、金砂、铁矿石、蛊麦、药材五种商品，每日行情波动，低买高卖。</p></div>
-    <div class="card"><h3>修炼体系</h3><p>金道修行，一转起修，冲击更高转位；考校、打坐、资源积累。</p></div>
+  <div class="card">
+    <h2>立即下载</h2>
+    <div class="download-grid">
+      <a class="btn btn-main" href="https://gh-proxy.com/https://github.com/ckx04240424-sys/Microverse/releases/download/v1.0.0/yinghuo_windows.zip">下载 Windows 版 v1.0.0<small>143 MB · 解压后运行 yinghuo_shouxin.exe</small></a>
+      <a class="btn btn-main" href="https://gh-proxy.com/https://github.com/ckx04240424-sys/Microverse/releases/download/v1.0.0/yinghuo_android.apk">下载 Android 版 v1.0.0<small>140 MB · 直接安装 APK（Android 7.0+）</small></a>
+    </div>
+    <div class="mirror-tip">若上方国内镜像下载缓慢，可点下面备用镜像，或访问 <a href="https://github.com/ckx04240424-sys/Microverse/releases" style="color:#8a85a0">GitHub 发布页</a></div>
+    <div class="download-grid" style="margin-top:14px">
+      <a class="btn btn-ghost" href="https://ghfast.top/https://github.com/ckx04240424-sys/Microverse/releases/download/v1.0.0/yinghuo_windows.zip">备用镜像 · Windows</a>
+      <a class="btn btn-ghost" href="https://ghfast.top/https://github.com/ckx04240424-sys/Microverse/releases/download/v1.0.0/yinghuo_android.apk">备用镜像 · Android</a>
+    </div>
   </div>
-</div>
 
-<div class="section">
-  <h2>快速上手</h2>
-  <ol class="guide">
-    <li>下载安装包并解压，运行 <b>yinghuo_shouxin.exe</b>。</li>
-    <li>输入 11 位手机号 → 获取验证码 → 一键登录（未配置短信服务时验证码会直接显示在界面，内测演示模式）。</li>
-    <li>进入服务器大厅：<b>生成服务器</b>（第 1 个免费）或<b>加入服务器</b>（凭服务器 ID / IP:端口 / 刷新附近服务器）。</li>
-    <li>新玩家先选志向（八堂口）→ 观看 1~15 岁人生小传 → 希望蛊园抽资质 → 踏入天宝城。</li>
-    <li>城内按 E 与 NPC 互动、T 键对话、V 键修炼面板、J 键攻击，详细玩法见压缩包内<b>内测教程.txt</b>。</li>
-  </ol>
-  <div class="note">
-    联机提示：跨网络联机需房主开放 UDP 端口（默认 40000）并以 <b>IP:端口</b> 形式加入；同局域网可直接用服务器 ID。
-    手机号登录需短信服务，未配置时为演示模式（验证码直接显示在界面）。
+  <div class="card">
+    <h2>游戏特色</h2>
+    <ul class="list">
+      <li>手机号一键登录 + 短信验证码，账号跨端同步</li>
+      <li>必须加入服务器：第 1 个服务器免费，生成 6 位服务器 ID 呼朋唤友</li>
+      <li>元石本位经济 · 蛊市交易（蛊虫/金砂/铁矿/蛊麦/药材 五大行情）</li>
+      <li>金道修炼体系 · 炼蛊成器 · 攻击蛊化技能释放（月刃/飞剑/铁羽箭）</li>
+      <li>北原官道 · 天宝城 9 位固定家老 AI 角色 · 完整世界观剧情</li>
+    </ul>
   </div>
+
+  <div class="card">
+    <h2>玩法简介</h2>
+    <ul class="list">
+      <li>出生自选八堂口志向，家族子弟从零成长</li>
+      <li>地图 22 张全国通行，传送链互连，逐图经营</li>
+      <li>种田 · 采矿 · 炼药 · 炼蛊 · 经商 · 修行 · 接任务</li>
+      <li>点击技能图标或按数字键 1~5 释放蛊虫技能</li>
+    </ul>
+  </div>
+
+  <div class="links">
+    <a href="https://github.com/ckx04240424-sys/Microverse">源代码仓库</a> ·
+    <a href="https://github.com/ckx04240424-sys/Microverse/releases">GitHub Releases</a> ·
+    <a href="mailto:ckx04240424@163.com">联系我们</a>
+  </div>
+  <div class="note" style="text-align:center">© 2026 嬴惑守心 · 本作为《蛊真人》同人作品，仅供学习交流</div>
 </div>
-
-<footer>
-  嬴惑守心 · 正式版 v1.0.0 · 更多版本见
-  <a href="https://github.com/ckx04240424-sys/Microverse/releases">GitHub Releases</a> ·
-  <a href="https://github.com/ckx04240424-sys/Microverse">源代码仓库</a>
-</footer>
-
 </body>
 </html>
